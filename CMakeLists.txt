@@ -44,6 +44,15 @@ find_package(Qt6 6.7 REQUIRED COMPONENTS Widgets)
 qt_standard_project_setup()
 set(CMAKE_AUTORCC ON)
 
+# whisper.cpp's GPU backend reports driver errors by throwing C++
+# exceptions through its extern "C" API.  MSVC's default /EHsc assumes
+# extern "C" functions never throw and drops the handlers around those
+# calls, so our own targets use /EHs.  (whisper.cpp, added above, keeps
+# its own flags.)
+if(MSVC)
+    string(REPLACE "/EHsc" "/EHs" CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS}")
+endif()
+
 # ── Core library: platform-independent, unit-tested logic ────────────
 add_library(whispervtt_core STATIC
     src/audioconvert.cpp   src/audioconvert.h

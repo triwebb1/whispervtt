@@ -174,7 +174,18 @@ bool Transcriber::loadModel(bool useGpu)
     cparams.flash_attn = gpu;
 
     const std::string path = m_modelPath.toStdString();
-    m_ctx = whisper_init_from_file_with_params(path.c_str(), cparams);
+    try {
+        m_ctx = whisper_init_from_file_with_params(path.c_str(), cparams);
+        if (m_ctx && gpu) warmUpLocked();
+    } catch (const std::exception &e) {
+        // ggml-vulkan reports driver errors (such as a failed GPU memory
+        // allocation) as C++ exceptions, which whisper.cpp lets through.
+        // Treat one like any other GPU init failure.
+        Q_UNUSED(e);
+        LOG(QStringLiteral("GPU error while loading: %1").arg(e.what()));
+        if (m_ctx) whisper_free(m_ctx);
+        m_ctx = nullptr;
+    }
 
     if (!m_ctx && gpu) {
         LOG("GPU init failed, retrying CPU");
@@ -191,7 +202,6 @@ bool Transcriber::loadModel(bool useGpu)
 
     if (m_ctx) {
         LOG(QStringLiteral("Model loaded OK (gpu=%1)").arg(m_gpuActive.load()));
-        if (m_gpuActive) warmUpLocked();
         emit statusChanged(m_gpuActive
             ? QStringLiteral("Model loaded on GPU (%1) — ready").arg(gpuName())
             : QStringLiteral("Model loaded on CPU — ready"));
