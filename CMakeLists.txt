@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.28)
-project(WhisperVTT VERSION 1.0.0
+project(WhisperVTT VERSION 1.0.1
         DESCRIPTION "Offline push-to-talk voice-to-text for Windows"
         LANGUAGES C CXX)
 
